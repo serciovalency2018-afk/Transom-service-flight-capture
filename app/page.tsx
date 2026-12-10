@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 
@@ -11,14 +12,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const handleLogin = async (
-    e: React.FormEvent<HTMLFormElement>
-  ) => {
+  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     if (loading) return;
 
     setLoading(true);
+    setErrorMessage("");
 
     try {
       const { error } = await supabase.auth.signInWithPassword({
@@ -27,13 +29,13 @@ export default function LoginPage() {
       });
 
       if (error) {
-        alert(error.message);
+        setErrorMessage(error.message);
         return;
       }
 
-      router.push("/departments");
+      router.replace("/departments");
     } catch {
-      alert("Unable to connect. Please try again.");
+      setErrorMessage("Unable to connect. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -44,90 +46,99 @@ export default function LoginPage() {
       <div className="background-overlay" />
 
       <header className="top-bar">
-        <div className="brand-mark">T</div>
-        <div>
-          <div className="brand-name">TRANSOM</div>
-          <div className="brand-subtitle">AVIATION SERVICES</div>
+        <div className="brand">
+          <div className="brand-name">
+            TR<span>A</span>NSOM
+          </div>
+          <div className="brand-subtitle">
+            FLIGHT SERVICE CAPTURE
+          </div>
         </div>
-        <div className="top-status">
+
+        <div className="header-status">
           <span className="status-dot" />
-          FLIGHT OPERATIONS
+          SECURE SYSTEM ACCESS
         </div>
       </header>
 
       <section className="login-layout">
         <div className="welcome-panel">
           <div className="eyebrow">
-            <span />
-            OPERATIONAL EXCELLENCE
+            <span className="red-line" />
+            FLIGHT OPERATIONS PLATFORM
           </div>
 
           <h1>
-            Every flight.
+            EVERY FLIGHT.
             <br />
-            <span>Every detail.</span>
+            EVERY DETAIL.
             <br />
-            One standard.
+            <span>ONE STANDARD.</span>
           </h1>
 
-          <div className="gold-line" />
+          <div className="welcome-line" />
 
           <p className="welcome-description">
-            Your operations. Your team. Your record.
-            <br />
-            One platform for flight service capture
-            and operational coordination.
+            A unified platform for flight service capture,
+            operational coordination and departmental
+            accountability.
           </p>
 
           <div className="feature-list">
             <div className="feature">
-              <span className="feature-icon">01</span>
+              <span className="feature-number">01</span>
               <div>
-                <strong>FLIGHT OPERATIONS</strong>
-                <p>Organized operational records</p>
+                <strong>OPERATIONAL EXCELLENCE</strong>
+                <p>Accurate flight service records</p>
               </div>
             </div>
 
             <div className="feature">
-              <span className="feature-icon">02</span>
+              <span className="feature-number">02</span>
               <div>
                 <strong>TEAM COORDINATION</strong>
-                <p>Connected departments and teams</p>
+                <p>Connected airport departments</p>
               </div>
             </div>
 
             <div className="feature">
-              <span className="feature-icon">03</span>
+              <span className="feature-number">03</span>
               <div>
                 <strong>ACCOUNTABILITY</strong>
-                <p>Accurate service capture</p>
+                <p>Reliable operational information</p>
               </div>
             </div>
           </div>
         </div>
 
         <div className="login-card">
-          <div className="card-emblem">
-            <div className="emblem-inner">T</div>
-          </div>
+          <div className="card-top-line" />
 
           <div className="card-heading">
-            <div className="welcome-label">WELCOME BACK</div>
-            <h2>Sign in to your account</h2>
-            <p>Enter your credentials to access the platform.</p>
+            <div className="card-label">
+              AUTHORIZED PERSONNEL
+            </div>
+
+            <h2>Welcome Back</h2>
+
+            <p>
+              Sign in to access TRANSOM Flight Service Capture.
+            </p>
           </div>
 
           <form onSubmit={handleLogin}>
             <label htmlFor="email">EMAIL ADDRESS</label>
+
             <div className="input-wrap">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="5" width="18" height="14" rx="2" />
                 <path d="m4 7 8 6 8-6" />
               </svg>
+
               <input
                 id="email"
                 type="email"
-                placeholder="name@company.com"
+                placeholder="Enter your email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
@@ -135,7 +146,7 @@ export default function LoginPage() {
               />
             </div>
 
-            <div className="password-label">
+            <div className="password-heading">
               <label htmlFor="password">PASSWORD</label>
             </div>
 
@@ -144,6 +155,7 @@ export default function LoginPage() {
                 <rect x="4" y="10" width="16" height="11" rx="2" />
                 <path d="M8 10V7a4 4 0 0 1 8 0v3" />
               </svg>
+
               <input
                 id="password"
                 type={showPassword ? "text" : "password"}
@@ -153,21 +165,27 @@ export default function LoginPage() {
                 autoComplete="current-password"
                 required
               />
+
               <button
                 type="button"
                 className="show-password"
                 onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? "HIDE" : "SHOW"}
               </button>
             </div>
 
+            {errorMessage && (
+              <div className="error-message" role="alert">
+                {errorMessage}
+              </div>
+            )}
+
             <div className="forgot-row">
               <button
                 type="button"
                 onClick={() =>
-                  alert(
+                  setErrorMessage(
                     "Please contact Management to reset your password."
                   )
                 }
@@ -181,7 +199,9 @@ export default function LoginPage() {
               type="submit"
               disabled={loading}
             >
-              <span>{loading ? "AUTHENTICATING..." : "SIGN IN"}</span>
+              <span>
+                {loading ? "AUTHENTICATING..." : "SIGN IN"}
+              </span>
               {!loading && <span className="button-arrow">→</span>}
             </button>
           </form>
@@ -191,7 +211,10 @@ export default function LoginPage() {
               <path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z" />
               <path d="m9 12 2 2 4-4" />
             </svg>
-            <span>SECURE ACCESS · AUTHORIZED PERSONNEL ONLY</span>
+
+            <span>
+              SECURE ACCESS · AUTHORIZED PERSONNEL ONLY
+            </span>
           </div>
         </div>
       </section>
@@ -203,25 +226,25 @@ export default function LoginPage() {
 
       <style jsx>{`
         .login-page {
-          --navy: #071a35;
-          --navy-light: #10294a;
-          --gold: #d7b56d;
+          --navy: #071d35;
+          --navy-light: #102f50;
+          --red: #e32636;
           position: relative;
           isolation: isolate;
           min-height: 100vh;
           min-height: 100svh;
-          overflow: hidden;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          padding: 28px 6%;
+          overflow: hidden;
+          padding: 25px 5%;
           box-sizing: border-box;
           color: white;
           font-family: Arial, Helvetica, sans-serif;
           background-color: var(--navy);
           background-image: url("/transom-airport.jpg");
-          background-position: center;
           background-size: cover;
+          background-position: center;
           background-repeat: no-repeat;
         }
 
@@ -230,128 +253,126 @@ export default function LoginPage() {
           inset: 0;
           z-index: -1;
           background:
-            linear-gradient(90deg,
-              rgba(4, 17, 37, 0.96) 0%,
-              rgba(5, 22, 45, 0.88) 45%,
-              rgba(5, 19, 39, 0.75) 100%),
-            linear-gradient(0deg,
-              rgba(3, 14, 30, 0.65),
-              transparent 60%);
+            linear-gradient(
+              90deg,
+              rgba(4, 18, 38, 0.94),
+              rgba(5, 25, 49, 0.78)
+            ),
+            linear-gradient(
+              0deg,
+              rgba(3, 15, 32, 0.72),
+              transparent
+            );
         }
 
         .top-bar {
+          width: 100%;
+          max-width: 1500px;
+          margin: 0 auto;
           display: flex;
           align-items: center;
-          gap: 13px;
-          width: 100%;
-          max-width: 1440px;
-          margin: 0 auto;
-        }
-
-        .brand-mark {
-          width: 43px;
-          height: 43px;
-          display: grid;
-          place-items: center;
-          border: 1px solid var(--gold);
-          color: var(--gold);
-          font-size: 27px;
-          font-weight: 900;
-          font-style: italic;
+          justify-content: space-between;
+          gap: 20px;
+          padding-bottom: 18px;
+          border-bottom: 4px solid var(--red);
         }
 
         .brand-name {
-          font-size: 21px;
+          font-size: clamp(25px, 3vw, 36px);
           font-weight: 900;
           letter-spacing: 3px;
+          line-height: 1;
+        }
+
+        .brand-name span {
+          color: var(--red);
         }
 
         .brand-subtitle {
-          margin-top: 4px;
-          color: var(--gold);
-          font-size: 9px;
+          margin-top: 7px;
+          font-size: 10px;
+          letter-spacing: 3px;
           font-weight: 700;
-          letter-spacing: 2.4px;
         }
 
-        .top-status {
+        .header-status {
           display: flex;
           align-items: center;
           gap: 9px;
-          margin-left: auto;
-          color: #e4eaf2;
           font-size: 10px;
+          letter-spacing: 1.5px;
           font-weight: 700;
-          letter-spacing: 1.6px;
+          color: #e5edf6;
         }
 
         .status-dot {
-          width: 7px;
-          height: 7px;
+          width: 8px;
+          height: 8px;
           border-radius: 50%;
-          background: var(--gold);
-          box-shadow: 0 0 12px #d7b56d80;
+          background: #38c77a;
+          box-shadow: 0 0 10px #38c77a80;
         }
 
         .login-layout {
           display: grid;
           grid-template-columns: minmax(0, 1fr) minmax(340px, 440px);
-          gap: clamp(40px, 8vw, 120px);
           align-items: center;
+          gap: clamp(35px, 7vw, 100px);
           width: 100%;
-          max-width: 1240px;
-          margin: 60px auto;
+          max-width: 1250px;
+          margin: 45px auto;
         }
 
         .welcome-panel {
-          max-width: 610px;
+          max-width: 620px;
         }
 
         .eyebrow {
           display: flex;
           align-items: center;
           gap: 12px;
-          color: var(--gold);
-          font-size: 10px;
+          color: #e8edf5;
+          font-size: 11px;
           font-weight: 800;
-          letter-spacing: 3px;
+          letter-spacing: 2px;
         }
 
-        .eyebrow span {
-          width: 28px;
-          height: 2px;
-          background: var(--gold);
+        .red-line {
+          width: 38px;
+          height: 4px;
+          background: var(--red);
         }
 
         .welcome-panel h1 {
           margin: 25px 0 0;
-          font-size: clamp(39px, 5.1vw, 68px);
+          font-size: clamp(38px, 5vw, 65px);
           line-height: 1.12;
-          font-weight: 800;
+          font-weight: 900;
           letter-spacing: -2px;
         }
 
         .welcome-panel h1 span {
-          color: var(--gold);
+          color: #ffffff;
         }
 
-        .gold-line {
-          width: 65px;
-          height: 3px;
-          margin: 27px 0 22px;
-          background: var(--gold);
+        .welcome-line {
+          width: 85px;
+          height: 5px;
+          margin: 25px 0 20px;
+          background: var(--red);
         }
 
         .welcome-description {
-          color: #d5deea;
-          font-size: 14px;
-          line-height: 1.9;
+          max-width: 490px;
+          color: #d5e0ed;
+          font-size: 15px;
+          line-height: 1.8;
         }
 
         .feature-list {
           display: grid;
           gap: 20px;
-          margin-top: 36px;
+          margin-top: 35px;
         }
 
         .feature {
@@ -360,79 +381,66 @@ export default function LoginPage() {
           gap: 15px;
         }
 
-        .feature-icon {
+        .feature-number {
           display: grid;
           place-items: center;
+          width: 42px;
+          height: 42px;
           flex-shrink: 0;
-          width: 39px;
-          height: 39px;
-          border: 1px solid #d7b56d75;
-          color: var(--gold);
-          font-size: 12px;
+          border: 1px solid #ffffff75;
+          border-left: 4px solid var(--red);
+          font-size: 13px;
           font-weight: 800;
         }
 
         .feature strong {
-          font-size: 10px;
-          letter-spacing: 1.5px;
+          font-size: 11px;
+          letter-spacing: 1.3px;
         }
 
         .feature p {
           margin: 5px 0 0;
-          color: #bac7d7;
+          color: #c1cede;
           font-size: 12px;
         }
 
         .login-card {
+          position: relative;
           width: 100%;
           box-sizing: border-box;
-          padding: 38px 34px 28px;
+          padding: 40px 34px 28px;
           color: var(--navy);
           background: #ffffff;
-          border-top: 4px solid var(--gold);
-          border-radius: 5px;
-          box-shadow: 0 25px 80px #00000040;
+          border-radius: 9px;
+          overflow: hidden;
+          box-shadow: 0 25px 80px #00000050;
         }
 
-        .card-emblem {
-          display: grid;
-          place-items: center;
-          width: 48px;
-          height: 48px;
-          margin-bottom: 24px;
-          border: 1px solid #d7b56d;
-          transform: rotate(45deg);
+        .card-top-line {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 6px;
+          background: var(--red);
         }
 
-        .emblem-inner {
-          display: grid;
-          place-items: center;
-          width: 37px;
-          height: 37px;
-          background: var(--navy);
-          color: var(--gold);
-          font-size: 24px;
-          font-weight: 900;
-          font-style: italic;
-          transform: rotate(-45deg);
-        }
-
-        .welcome-label {
-          color: #a47d30;
+        .card-label {
+          color: var(--red);
           font-size: 10px;
-          font-weight: 800;
-          letter-spacing: 2.5px;
+          font-weight: 900;
+          letter-spacing: 2px;
         }
 
         .card-heading h2 {
-          margin: 10px 0 8px;
-          font-size: 25px;
-          line-height: 1.25;
-          letter-spacing: -0.7px;
+          margin: 12px 0 8px;
+          font-size: 29px;
+          font-weight: 900;
+          letter-spacing: -1px;
         }
 
         .card-heading p {
-          margin: 0 0 29px;
+          margin: 0 0 30px;
           color: #697586;
           font-size: 12px;
           line-height: 1.7;
@@ -441,9 +449,9 @@ export default function LoginPage() {
         form label {
           display: block;
           margin-bottom: 10px;
-          color: #243650;
+          color: #203650;
           font-size: 10px;
-          font-weight: 800;
+          font-weight: 900;
           letter-spacing: 1.2px;
         }
 
@@ -451,27 +459,26 @@ export default function LoginPage() {
           display: flex;
           align-items: center;
           gap: 12px;
-          min-width: 0;
-          height: 49px;
+          height: 51px;
           padding: 0 13px;
           box-sizing: border-box;
-          border: 1px solid #dce2ea;
-          border-radius: 4px;
-          background: #fbfcfe;
+          border: 1px solid #d9e0e8;
+          border-radius: 5px;
+          background: #f9fafc;
           transition: border-color 0.2s, box-shadow 0.2s;
         }
 
         .input-wrap:focus-within {
-          border-color: #a47d30;
-          box-shadow: 0 0 0 3px #d7b56d20;
+          border-color: var(--red);
+          box-shadow: 0 0 0 3px #e3263615;
         }
 
         .input-wrap svg {
-          width: 18px;
-          height: 18px;
+          width: 19px;
+          height: 19px;
           flex-shrink: 0;
           fill: none;
-          stroke: #7d8a9d;
+          stroke: #758398;
           stroke-width: 1.6;
           stroke-linecap: round;
           stroke-linejoin: round;
@@ -488,27 +495,20 @@ export default function LoginPage() {
         }
 
         .input-wrap input::placeholder {
-          color: #a0a9b7;
+          color: #9aa5b3;
         }
 
-        .password-label {
-          display: flex;
-          justify-content: space-between;
+        .password-heading {
           margin-top: 22px;
         }
 
-        .password-label label {
-          margin-bottom: 10px;
-        }
-
         .show-password {
-          flex-shrink: 0;
-          padding: 5px 0 5px 5px;
+          padding: 6px 0 6px 6px;
           border: none;
           background: transparent;
-          color: #8a6b2c;
-          font-size: 9px;
-          font-weight: 800;
+          color: #c51f31;
+          font-size: 10px;
+          font-weight: 900;
           letter-spacing: 1px;
           cursor: pointer;
         }
@@ -516,17 +516,29 @@ export default function LoginPage() {
         .forgot-row {
           display: flex;
           justify-content: flex-end;
-          margin: 13px 0 22px;
+          margin: 14px 0 22px;
         }
 
         .forgot-row button {
           padding: 0;
           border: none;
           background: transparent;
-          color: #8a6b2c;
+          color: #c51f31;
           font-size: 11px;
           font-weight: 700;
           cursor: pointer;
+        }
+
+        .error-message {
+          margin-top: 14px;
+          padding: 11px 12px;
+          border-left: 4px solid var(--red);
+          border-radius: 4px;
+          background: #fff0f1;
+          color: #a71929;
+          font-size: 12px;
+          line-height: 1.5;
+          overflow-wrap: anywhere;
         }
 
         .login-button {
@@ -534,21 +546,21 @@ export default function LoginPage() {
           align-items: center;
           justify-content: space-between;
           width: 100%;
-          min-height: 51px;
-          padding: 0 18px;
-          border: 1px solid var(--gold);
-          border-radius: 4px;
+          min-height: 53px;
+          padding: 0 19px;
+          border: none;
+          border-radius: 5px;
           background: var(--navy);
-          color: #fff;
-          font-size: 11px;
-          font-weight: 800;
+          color: #ffffff;
+          font-size: 12px;
+          font-weight: 900;
           letter-spacing: 2px;
           cursor: pointer;
           transition: background 0.2s, transform 0.2s;
         }
 
         .login-button:hover:not(:disabled) {
-          background: #153456;
+          background: #123b63;
           transform: translateY(-1px);
         }
 
@@ -558,8 +570,8 @@ export default function LoginPage() {
         }
 
         .button-arrow {
-          color: var(--gold);
-          font-size: 21px;
+          color: #ffffff;
+          font-size: 23px;
           font-weight: 400;
         }
 
@@ -567,23 +579,23 @@ export default function LoginPage() {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 8px;
+          gap: 9px;
           margin-top: 25px;
-          padding-top: 20px;
-          border-top: 1px solid #edf0f4;
-          color: #7a8697;
+          padding-top: 19px;
+          border-top: 1px solid #e8edf2;
+          color: #758195;
           font-size: 8px;
-          font-weight: 700;
+          font-weight: 800;
           letter-spacing: 0.8px;
           text-align: center;
         }
 
         .security-note svg {
-          width: 16px;
-          height: 16px;
+          width: 17px;
+          height: 17px;
           flex-shrink: 0;
           fill: none;
-          stroke: #a47d30;
+          stroke: var(--red);
           stroke-width: 1.6;
           stroke-linecap: round;
           stroke-linejoin: round;
@@ -594,125 +606,83 @@ export default function LoginPage() {
           justify-content: space-between;
           gap: 15px;
           width: 100%;
-          max-width: 1440px;
+          max-width: 1500px;
           margin: 0 auto;
-          padding-top: 18px;
-          border-top: 1px solid #ffffff30;
-          color: #d2dbe7;
+          padding-top: 16px;
+          border-top: 1px solid #ffffff45;
+          color: #dce5ef;
           font-size: 9px;
           font-weight: 700;
-          letter-spacing: 1.5px;
-        }
-
-        @media (min-width: 1500px) {
-          .login-page {
-            padding-right: 8%;
-            padding-left: 8%;
-          }
+          letter-spacing: 1.3px;
         }
 
         @media (max-width: 850px) {
           .login-page {
-            padding: 22px 5%;
+            padding: 22px 4%;
           }
 
           .login-layout {
-            grid-template-columns: minmax(0, 1fr) minmax(310px, 390px);
-            gap: 30px;
-            margin: 45px auto;
+            grid-template-columns: minmax(0, 1fr) minmax(300px, 390px);
+            gap: 25px;
           }
 
           .welcome-panel h1 {
-            font-size: clamp(35px, 5vw, 48px);
-          }
-
-          .feature-list {
-            gap: 15px;
+            font-size: clamp(34px, 5vw, 48px);
           }
 
           .login-card {
-            padding: 30px 24px 24px;
-          }
-
-          .top-status {
-            font-size: 8px;
-            letter-spacing: 1px;
+            padding: 35px 25px 25px;
           }
         }
 
         @media (max-width: 650px) {
           .login-page {
-            padding: 20px 18px;
+            padding: 18px;
             background-position: 55% center;
           }
 
-          .background-overlay {
-            background: rgba(4, 17, 37, 0.87);
-          }
-
-          .brand-mark {
-            width: 38px;
-            height: 38px;
-            font-size: 23px;
+          .header-status {
+            font-size: 8px;
+            letter-spacing: 0.5px;
           }
 
           .brand-name {
-            font-size: 17px;
-            letter-spacing: 2px;
+            font-size: 25px;
           }
 
           .brand-subtitle {
             font-size: 8px;
-            letter-spacing: 1.5px;
-          }
-
-          .top-status {
-            gap: 6px;
-            font-size: 7px;
-            letter-spacing: 0.5px;
+            letter-spacing: 2px;
           }
 
           .login-layout {
             grid-template-columns: minmax(0, 1fr);
-            gap: 30px;
+            gap: 28px;
             max-width: 440px;
-            margin: 43px auto;
+            margin: 38px auto;
           }
 
           .welcome-panel h1 {
-            margin-top: 19px;
-            font-size: clamp(39px, 10vw, 52px);
+            font-size: clamp(35px, 9vw, 49px);
           }
 
           .welcome-description {
-            font-size: 12px;
+            font-size: 13px;
           }
 
           .feature-list {
             display: none;
           }
 
-          .gold-line {
-            margin: 19px 0 16px;
-          }
-
           .login-card {
-            padding: 30px 23px 23px;
-          }
-
-          .card-emblem {
-            margin-bottom: 20px;
-          }
-
-          .card-heading h2 {
-            font-size: 23px;
+            padding: 35px 23px 23px;
           }
 
           .page-footer {
             flex-direction: column;
-            gap: 9px;
+            gap: 8px;
             font-size: 8px;
-            line-height: 1.6;
+            line-height: 1.5;
           }
         }
 
