@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -50,197 +51,129 @@ const departments: Department[] = [
   },
 ];
 
-function DepartmentIcon({
-  type,
-}: {
-  type: Department["icon"];
-}) {
+function DepartmentIcon({ type }: { type: Department["icon"] }) {
+  const common = {
+    viewBox: "0 0 64 64",
+    className: "department-svg",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 3,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
+
   if (type === "ramp") {
     return (
-      <svg
-        viewBox="0 0 64 64"
-        className="department-svg"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M11 44h42" />
-        <path d="M16 44l5-12h18l7 12" />
+      <svg {...common}>
+        <path d="M11 44h42M16 44l5-12h18l7 12" />
         <circle cx="20" cy="48" r="5" />
         <circle cx="45" cy="48" r="5" />
-        <path d="M25 32l8-13 8 13" />
-        <path d="M30 25h9" />
-        <path d="M34 19l5-5" />
+        <path d="M25 32l8-13 8 13M30 25h9M34 19l5-5" />
       </svg>
     );
   }
 
   if (type === "sorting") {
     return (
-      <svg
-        viewBox="0 0 64 64"
-        className="department-svg"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
+      <svg {...common}>
         <rect x="8" y="32" width="48" height="10" rx="2" />
         <circle cx="17" cy="48" r="4" />
         <circle cx="31" cy="48" r="4" />
         <circle cx="45" cy="48" r="4" />
         <rect x="17" y="17" width="15" height="12" rx="2" />
-        <path d="M40 17h10" />
-        <path d="M45 12v10" />
+        <path d="M40 17h10M45 12v10" />
       </svg>
     );
   }
 
   if (type === "load") {
     return (
-      <svg
-        viewBox="0 0 64 64"
-        className="department-svg"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <rect
-          x="13"
-          y="9"
-          width="38"
-          height="46"
-          rx="4"
-        />
-        <path d="M22 20h20" />
-        <path d="M22 29h8" />
-        <path d="M22 39h8" />
-        <path d="M35 34l4 4 8-9" />
-        <path d="M43 47h8" />
-        <path d="M47 43v8" />
+      <svg {...common}>
+        <rect x="13" y="9" width="38" height="46" rx="4" />
+        <path d="M22 20h20M22 29h8M22 39h8M35 34l4 4 8-9M43 47h8M47 43v8" />
       </svg>
     );
   }
 
   if (type === "passenger") {
     return (
-      <svg
-        viewBox="0 0 64 64"
-        className="department-svg"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
+      <svg {...common}>
         <circle cx="20" cy="18" r="5" />
-        <path d="M20 23v15" />
-        <path d="M13 31h14" />
-        <path d="M15 46l5-8 5 8" />
-
-        <rect
-          x="33"
-          y="16"
-          width="19"
-          height="30"
-          rx="2"
-        />
-
-        <path d="M37 24h11" />
-        <path d="M37 31h11" />
-        <path d="M37 38h7" />
+        <path d="M20 23v15M13 31h14M15 46l5-8 5 8" />
+        <rect x="33" y="16" width="19" height="30" rx="2" />
+        <path d="M37 24h11M37 31h11M37 38h7" />
       </svg>
     );
   }
 
   return (
-    <svg
-      viewBox="0 0 64 64"
-      className="department-svg"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M8 45h48" />
-      <path d="M13 45V31h20v14" />
-      <path d="M33 35h18v10" />
-      <path d="M17 31l8-13 8 13" />
-      <rect
-        x="39"
-        y="21"
-        width="12"
-        height="10"
-      />
-      <path d="M43 21v-5" />
-      <path d="M47 21v-5" />
+    <svg {...common}>
+      <path d="M8 45h48M13 45V31h20v14M33 35h18v10M17 31l8-13 8 13" />
+      <rect x="39" y="21" width="12" height="10" />
+      <path d="M43 21v-5M47 21v-5" />
     </svg>
   );
 }
 
 export default function DepartmentsPage() {
   const router = useRouter();
-
-  const [fullName, setFullName] =
-    useState("Authorized User");
-
-  const [loading, setLoading] =
-    useState(true);
+  const [fullName, setFullName] = useState("Authorized User");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+
     const loadProfile = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
 
-      if (!user) {
-        router.push("/");
-        return;
-      }
+        if (!user) {
+          router.replace("/");
+          return;
+        }
 
-      const { data: profile } =
-        await supabase
+        const { data: profile } = await supabase
           .from("profiles")
           .select("full_name")
           .eq("id", user.id)
-          .single();
+          .maybeSingle();
 
-      if (profile?.full_name) {
-        setFullName(profile.full_name);
-      } else if (user.email) {
-        setFullName(user.email);
+        if (!active) return;
+
+        setFullName(
+          profile?.full_name || user.email || "Authorized User"
+        );
+      } catch (error) {
+        console.error("Unable to load user profile:", error);
+      } finally {
+        if (active) setLoading(false);
       }
-
-      setLoading(false);
     };
 
     loadProfile();
+
+    return () => {
+      active = false;
+    };
   }, [router]);
 
-  const handleDepartmentSelect = (
-    department: string
-  ) => {
-    router.push(
-      `/flights?department=${department}`
-    );
+  const handleDepartmentSelect = (department: string) => {
+    router.push(`/flights?department=${department}`);
   };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    router.push("/");
+    router.replace("/");
   };
 
   if (loading) {
     return (
       <main className="department-page">
         <div className="department-loading">
-          Loading...
+          <div className="department-spinner" />
+          <p>Preparing your workspace...</p>
         </div>
       </main>
     );
@@ -248,92 +181,93 @@ export default function DepartmentsPage() {
 
   return (
     <main className="department-page">
-
-        {/* =================================
-            DEPARTMENT CARDS
-        ================================== */}
-
-        <div className="department-grid">
-
-          {departments.map(
-            (department) => (
-
-              <button
-                key={department.key}
-                className={`department-card ${department.color}`}
-                onClick={() =>
-                  handleDepartmentSelect(
-                    department.key
-                  )
-                }
-              >
-
-                <div className="department-icon-wrapper">
-
-                  <DepartmentIcon
-                    type={department.icon}
-                  />
-
-                </div>
-
-
-                <div className="department-card-content">
-
-                  <h3>
-                    {department.name}
-                  </h3>
-
-                  <p>
-                    {department.description}
-                  </p>
-
-                </div>
-
-
-                <div className="department-arrow">
-
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M5 12h13" />
-                    <path d="M13 6l6 6-6 6" />
-                  </svg>
-
-                </div>
-
-              </button>
-
-            )
-          )}
-
+      <header className="department-header">
+        <div className="transom-brand">
+          <div className="transom-logo">T</div>
+          <div>
+            <h1>TRANSOM</h1>
+            <p>FLIGHT SERVICE CAPTURE</p>
+          </div>
         </div>
 
+        <div className="header-user-area">
+          <div className="user-display">
+            <span className="user-status-dot" />
+            <span>{fullName}</span>
+          </div>
+          <button
+            className="department-logout"
+            onClick={handleLogout}
+          >
+            LOG OUT
+          </button>
+        </div>
+      </header>
+
+      <section className="department-hero">
+        <div className="hero-content">
+          <span className="hero-red-line" />
+          <p className="hero-eyebrow">WELCOME TO TRANSOM</p>
+          <h2>Flight Service Capture</h2>
+          <p>
+            One platform. Five departments. Connected airport operations.
+          </p>
+        </div>
       </section>
 
-
-      {/* =====================================
-          FOOTER
-      ====================================== */}
-
-      <footer className="department-footer">
-
-        <div>
-          TRANSOM Flight Service Capture
+      <section className="department-panel">
+        <div className="department-panel-header">
+          <div>
+            <p className="panel-eyebrow">WORKSPACE ACCESS</p>
+            <h2>Select Your Department</h2>
+            <p className="panel-description">
+              Choose your assigned department to continue.
+            </p>
+          </div>
+          <div className="panel-access-label">
+            AUTHORIZED ACCESS
+          </div>
         </div>
 
+        <div className="department-grid">
+          {departments.map((department) => (
+            <button
+              key={department.key}
+              type="button"
+              className={`department-card ${department.color}`}
+              onClick={() => handleDepartmentSelect(department.key)}
+            >
+              <div className="department-icon-wrapper">
+                <DepartmentIcon type={department.icon} />
+              </div>
+
+              <div className="department-card-content">
+                <h3>{department.name}</h3>
+                <p>{department.description}</p>
+              </div>
+
+              <div className="department-arrow">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12h13M13 6l6 6-6 6" />
+                </svg>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <footer className="department-footer">
+        <div>TRANSOM FLIGHT SERVICE CAPTURE</div>
         <div className="footer-red-line" />
-
-        <span>
-          Authorized Personnel Only
-        </span>
-
+        <span>Authorized Personnel Only</span>
       </footer>
-
     </main>
   );
 }
