@@ -201,7 +201,20 @@ export default function HomePage() {
         © {new Date().getFullYear()}
       </footer>
 
-      <style jsx>{`
+      <style jsx global>{`
+        html,
+        body {
+          margin: 0 !important;
+          padding: 0 !important;
+          width: 100%;
+          min-height: 100%;
+          background: #071d35;
+        }
+
+        body {
+          overflow-x: hidden;
+        }
+
         * {
           box-sizing: border-box;
         }
