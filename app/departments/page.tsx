@@ -950,6 +950,188 @@ export default function DepartmentsPage() {
           }
         }
 
+
+        /* POLISHED DASHBOARD FINISH */
+        .dashboard {
+          background: #f4f6fa;
+          background-image: radial-gradient(#dce4ee 0.7px, transparent 0.7px);
+          background-size: 18px 18px;
+        }
+
+        .topbar {
+          position: sticky;
+          top: 0;
+          z-index: 20;
+          min-height: 78px;
+          padding-left: clamp(18px, 5vw, 76px);
+          padding-right: clamp(18px, 5vw, 76px);
+          box-shadow: 0 5px 22px #071d3518;
+        }
+
+        .logo {
+          box-shadow: 0 5px 14px #e3263640;
+          border-radius: 10px;
+        }
+
+        .logout {
+          border-radius: 7px;
+          letter-spacing: .7px;
+        }
+
+        .hero {
+          width: min(90%, 1440px);
+          min-height: 260px;
+          margin-top: 32px;
+          padding: clamp(28px, 4vw, 54px);
+          border: 1px solid #1d4b70;
+          border-radius: 14px;
+          background: linear-gradient(115deg, #06182d 0%, #0b2c4c 58%, #124b73 100%);
+          box-shadow: 0 16px 38px #071d351c;
+        }
+
+        .hero h2 {
+          line-height: 1.15;
+          font-weight: 800;
+        }
+
+        .hero-content > p {
+          font-size: 14px;
+          max-width: 590px;
+        }
+
+        .hero-decoration {
+          width: 260px;
+          height: 205px;
+        }
+
+        .plane {
+          filter: drop-shadow(0 8px 16px #00000035);
+        }
+
+        .overview,
+        .departments {
+          width: min(90%, 1440px);
+        }
+
+        .section-heading h2 {
+          font-size: clamp(21px, 2vw, 26px);
+          font-weight: 800;
+          letter-spacing: -.4px;
+        }
+
+        .stat-card {
+          min-height: 122px;
+          border-radius: 11px;
+          padding: 22px;
+          box-shadow: 0 6px 20px #071d3508;
+          transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+        .stat-card:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 12px 25px #071d3512;
+        }
+
+        .stat-icon {
+          width: 52px;
+          height: 52px;
+          border-radius: 11px;
+        }
+
+        .department-grid {
+          gap: 18px;
+        }
+
+        .department-card {
+          min-height: 248px;
+          padding: 19px;
+          border-radius: 11px;
+          box-shadow: 0 5px 18px #071d3508;
+        }
+
+        .department-card:focus-visible,
+        .logout:focus-visible {
+          outline: 3px solid #e32636;
+          outline-offset: 3px;
+        }
+
+        .department-card:hover {
+          transform: translateY(-7px);
+          box-shadow: 0 16px 30px #071d3518;
+        }
+
+        .department-icon {
+          width: 54px;
+          height: 54px;
+          border-radius: 12px;
+          margin: 18px 0;
+        }
+
+        .card-content h3 {
+          font-size: 13px;
+          letter-spacing: .25px;
+        }
+
+        .card-content p {
+          font-size: 11px;
+        }
+
+        .card-bottom {
+          padding-top: 15px;
+        }
+
+        .access-badge {
+          border-radius: 7px;
+          box-shadow: 0 3px 12px #071d3508;
+        }
+
+        .footer {
+          margin-top: 52px;
+          min-height: 82px;
+          padding-left: clamp(18px, 5vw, 76px);
+          padding-right: clamp(18px, 5vw, 76px);
+        }
+
+        @media (max-width: 1050px) {
+          .department-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+          }
+        }
+
+        @media (max-width: 700px) {
+          .topbar {
+            position: relative;
+          }
+          .hero,
+          .overview,
+          .departments {
+            width: 92%;
+          }
+          .hero {
+            margin-top: 18px;
+            border-radius: 11px;
+          }
+          .section-heading {
+            align-items: flex-start;
+          }
+          .department-grid {
+            gap: 12px;
+          }
+          .department-card {
+            min-height: 220px;
+            padding: 15px;
+          }
+        }
+
+        @media (max-width: 400px) {
+          .department-grid {
+            grid-template-columns: 1fr;
+          }
+          .department-card {
+            min-height: 205px;
+          }
+        }
+
       `}</style>
 
     </main>
