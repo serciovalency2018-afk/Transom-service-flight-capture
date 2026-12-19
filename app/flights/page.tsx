@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 
 type Flight = {
@@ -23,13 +23,11 @@ type Profile = {
 
 export default function FlightsPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
 
-  const department =
-    searchParams.get("department") || "load_control_ops";
-
+  const [department, setDepartment] = useState("load_control_ops");
   const [flights, setFlights] = useState<Flight[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -49,10 +47,14 @@ export default function FlightsPage() {
 
   const canManageFlights =
     userDepartment === "load_control_ops" ||
-    userDepartment === "load_control" ||
-    userDepartment === "load_control_ops_department";
+    userDepartment === "load_control";
 
   useEffect(() => {
+    const currentDepartment =
+      new URLSearchParams(window.location.search).get("department") ||
+      "load_control_ops";
+
+    setDepartment(currentDepartment);
     loadPage();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -96,8 +98,12 @@ export default function FlightsPage() {
       if (flightError) throw flightError;
 
       setFlights(flightData || []);
-    } catch (err: any) {
-      setError(err.message || "Failed to load flights.");
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to load flights."
+      );
     } finally {
       setLoading(false);
     }
@@ -127,15 +133,13 @@ export default function FlightsPage() {
     try {
       const { data, error: insertError } = await supabase
         .from("flights")
-        .insert([
-          {
-            flight_number: flightNumber.trim(),
-            aircraft: aircraft.trim(),
-            route: route.trim(),
-            flight_date: flightDate,
-            status,
-          },
-        ])
+        .insert({
+          flight_number: flightNumber.trim(),
+          aircraft: aircraft.trim(),
+          route: route.trim(),
+          flight_date: flightDate,
+          status,
+        })
         .select(
           "id, flight_number, aircraft, route, flight_date, status"
         )
@@ -151,8 +155,12 @@ export default function FlightsPage() {
       setFlightDate("");
       setStatus("Scheduled");
       setShowForm(false);
-    } catch (err: any) {
-      setError(err.message || "Unable to add flight.");
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to add flight."
+      );
     } finally {
       setSaving(false);
     }
@@ -184,8 +192,12 @@ export default function FlightsPage() {
       setFlights((previous) =>
         previous.filter((flight) => flight.id !== id)
       );
-    } catch (err: any) {
-      setError(err.message || "Unable to delete flight.");
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to delete flight."
+      );
     } finally {
       setDeletingId(null);
     }
@@ -200,7 +212,7 @@ export default function FlightsPage() {
   function formatDate(value: string) {
     if (!value) return "-";
 
-    const date = new Date(value + "T00:00:00");
+    const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) return value;
 
@@ -228,6 +240,7 @@ export default function FlightsPage() {
             color: white;
             font-family: Arial, sans-serif;
           }
+
           .loader {
             width: 38px;
             height: 38px;
@@ -236,6 +249,7 @@ export default function FlightsPage() {
             border-radius: 50%;
             animation: spin 0.8s linear infinite;
           }
+
           @keyframes spin {
             to {
               transform: rotate(360deg);
@@ -384,9 +398,9 @@ export default function FlightsPage() {
 
                 <div className="flight-actions">
                   <span
-                    className={`status ${flight.status
-                      .toLowerCase()
-                      .replace(/\s+/g, "-")}`}
+                    className={`status ${(
+                      flight.status || ""
+                    ).toLowerCase().replace(/\s+/g, "-")}`}
                   >
                     {flight.status}
                   </span>
@@ -416,9 +430,7 @@ export default function FlightsPage() {
         )}
       </section>
 
-      <footer>
-        TRANSOM FLIGHT SERVICE CAPTURE
-      </footer>
+      <footer>TRANSOM FLIGHT SERVICE CAPTURE</footer>
 
       <style jsx>{`
         * {
