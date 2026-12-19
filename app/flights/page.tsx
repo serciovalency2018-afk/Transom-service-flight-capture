@@ -9,7 +9,10 @@ type Flight = {
   id: string;
   flight_number: string;
   aircraft: string;
+  flight_registration: string | null;
+  aircraft_type: string | null;
   route: string;
+  flight_category: string | null;
   flight_date: string;
   status: string;
 };
@@ -35,8 +38,10 @@ export default function FlightsPage() {
   const [showForm, setShowForm] = useState(false);
 
   const [flightNumber, setFlightNumber] = useState("");
-  const [aircraft, setAircraft] = useState("");
+  const [flightRegistration, setFlightRegistration] = useState("");
+  const [aircraftType, setAircraftType] = useState("");
   const [route, setRoute] = useState("");
+  const [flightCategory, setFlightCategory] = useState("Domestic");
   const [flightDate, setFlightDate] = useState("");
   const [status, setStatus] = useState("Scheduled");
 
@@ -56,6 +61,7 @@ export default function FlightsPage() {
 
     setDepartment(currentDepartment);
     loadPage();
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -91,7 +97,7 @@ export default function FlightsPage() {
         await supabase
           .from("flights")
           .select(
-            "id, flight_number, aircraft, route, flight_date, status"
+            "id, flight_number, aircraft, flight_registration, aircraft_type, route, flight_category, flight_date, status"
           )
           .order("flight_date", { ascending: false });
 
@@ -100,9 +106,7 @@ export default function FlightsPage() {
       setFlights(flightData || []);
     } catch (err: unknown) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to load flights."
+        err instanceof Error ? err.message : "Failed to load flights."
       );
     } finally {
       setLoading(false);
@@ -119,11 +123,13 @@ export default function FlightsPage() {
 
     if (
       !flightNumber.trim() ||
-      !aircraft.trim() ||
+      !flightRegistration.trim() ||
+      !aircraftType.trim() ||
       !route.trim() ||
-      !flightDate
+      !flightDate ||
+      !flightCategory
     ) {
-      setError("Please fill in all flight details.");
+      setError("Please fill in all required flight details.");
       return;
     }
 
@@ -134,24 +140,37 @@ export default function FlightsPage() {
       const { data, error: insertError } = await supabase
         .from("flights")
         .insert({
-          flight_number: flightNumber.trim(),
-          aircraft: aircraft.trim(),
-          route: route.trim(),
+          flight_number: flightNumber.trim().toUpperCase(),
+          flight_registration: flightRegistration.trim().toUpperCase(),
+
+          // Keep the existing aircraft field for compatibility
+          // with the current flight capture page.
+          aircraft: flightRegistration.trim().toUpperCase(),
+
+          aircraft_type: aircraftType.trim().toUpperCase(),
+          route: route.trim().toUpperCase(),
+          flight_category: flightCategory,
           flight_date: flightDate,
           status,
         })
         .select(
-          "id, flight_number, aircraft, route, flight_date, status"
+          "id, flight_number, aircraft, flight_registration, aircraft_type, route, flight_category, flight_date, status"
         )
         .single();
 
-      if (insertError) throw insertError;
+      if (insertError) {
+        throw new Error(
+          `Supabase error: ${insertError.message}`
+        );
+      }
 
       setFlights((previous) => [data, ...previous]);
 
       setFlightNumber("");
-      setAircraft("");
+      setFlightRegistration("");
+      setAircraftType("");
       setRoute("");
+      setFlightCategory("Domestic");
       setFlightDate("");
       setStatus("Scheduled");
       setShowForm(false);
@@ -159,7 +178,7 @@ export default function FlightsPage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to add flight."
+          : "An unexpected error occurred while adding the flight."
       );
     } finally {
       setSaving(false);
@@ -187,7 +206,11 @@ export default function FlightsPage() {
         .delete()
         .eq("id", id);
 
-      if (deleteError) throw deleteError;
+      if (deleteError) {
+        throw new Error(
+          `Supabase error: ${deleteError.message}`
+        );
+      }
 
       setFlights((previous) =>
         previous.filter((flight) => flight.id !== id)
@@ -212,7 +235,7 @@ export default function FlightsPage() {
   function formatDate(value: string) {
     if (!value) return "-";
 
-    const date = new Date(value);
+    const date = new Date(value + "T00:00:00");
 
     if (Number.isNaN(date.getTime())) return value;
 
@@ -317,23 +340,48 @@ export default function FlightsPage() {
               </label>
 
               <label>
-                Aircraft
+                Flight Registration
                 <input
-                  value={aircraft}
-                  onChange={(e) => setAircraft(e.target.value)}
-                  placeholder="e.g. 5H-TCB"
+                  value={flightRegistration}
+                  onChange={(e) =>
+                    setFlightRegistration(e.target.value)
+                  }
+                  placeholder="e.g. 5H-TCG"
                   required
                 />
               </label>
 
               <label>
-                Route
+                Flight Route
                 <input
                   value={route}
                   onChange={(e) => setRoute(e.target.value)}
-                  placeholder="e.g. DAR - MWZ - DAR"
+                  placeholder="e.g. DAR - MWZ"
                   required
                 />
+              </label>
+
+              <label>
+                Aircraft Type
+                <input
+                  value={aircraftType}
+                  onChange={(e) => setAircraftType(e.target.value)}
+                  placeholder="e.g. Q400"
+                  required
+                />
+              </label>
+
+              <label>
+                Flight Category
+                <select
+                  value={flightCategory}
+                  onChange={(e) => setFlightCategory(e.target.value)}
+                  required
+                >
+                  <option value="International">International</option>
+                  <option value="Domestic">Domestic</option>
+                  <option value="Regional">Regional</option>
+                </select>
               </label>
 
               <label>
@@ -391,16 +439,25 @@ export default function FlightsPage() {
 
                 <div className="flight-info">
                   <h2>{flight.flight_number}</h2>
-                  <p>{flight.aircraft}</p>
-                  <p>{flight.route}</p>
+                  <p>
+                    Registration:{" "}
+                    {flight.flight_registration || flight.aircraft}
+                  </p>
+                  <p>
+                    Aircraft Type: {flight.aircraft_type || "-"}
+                  </p>
+                  <p>Route: {flight.route}</p>
+                  <p>
+                    Category: {flight.flight_category || "-"}
+                  </p>
                   <span>{formatDate(flight.flight_date)}</span>
                 </div>
 
                 <div className="flight-actions">
                   <span
-                    className={`status ${(
-                      flight.status || ""
-                    ).toLowerCase().replace(/\s+/g, "-")}`}
+                    className={`status ${(flight.status || "")
+                      .toLowerCase()
+                      .replace(/\s+/g, "-")}`}
                   >
                     {flight.status}
                   </span>
@@ -438,7 +495,10 @@ export default function FlightsPage() {
         }
 
         .page {
+          width: 100%;
           min-height: 100vh;
+          margin: 0;
+          padding: 0;
           background: #f3f6fa;
           color: #071d35;
           font-family: Arial, Helvetica, sans-serif;
