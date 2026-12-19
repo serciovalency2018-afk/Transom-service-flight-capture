@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 
@@ -62,7 +62,7 @@ const aircraftSuggestions: Record<string, string[]> = {
   ],
 };
 
-export default function FlightsPage() {
+function FlightsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const department = searchParams.get("department") || "";
@@ -86,12 +86,17 @@ export default function FlightsPage() {
   );
   const [status, setStatus] = useState("Scheduled");
 
+  const normalizedDepartment = (profile?.department || "")
+    .toLowerCase()
+    .replace(/\s+/g, "_");
+
+  const normalizedRole = (profile?.role || "")
+    .toLowerCase()
+    .replace(/\s+/g, "_");
+
   const canManageFlights =
-    ["load_control_ops", "load_control"].includes(
-      (profile?.department || "").toLowerCase().replace(/\s+/g, "_")
-    ) ||
-    (profile?.role || "").toLowerCase().replace(/\s+/g, "_") ===
-      "load_control";
+    ["load_control_ops", "load_control"].includes(normalizedDepartment) ||
+    normalizedRole === "load_control";
 
   useEffect(() => {
     loadPage();
@@ -119,7 +124,10 @@ export default function FlightsPage() {
       .single();
 
     if (profileError) {
-      setError("Imeshindikana kupata taarifa za mtumiaji: " + profileError.message);
+      setError(
+        "Imeshindikana kupata taarifa za mtumiaji: " +
+          profileError.message
+      );
       setLoading(false);
       return;
     }
@@ -234,7 +242,10 @@ export default function FlightsPage() {
       return;
     }
 
-    setFlights((current) => current.filter((flight) => flight.id !== id));
+    setFlights((current) =>
+      current.filter((flight) => flight.id !== id)
+    );
+
     setSuccess("Flight imeondolewa.");
   }
 
@@ -266,7 +277,13 @@ export default function FlightsPage() {
   if (loading) {
     return (
       <main style={pageStyle}>
-        <p style={{ color: "white", textAlign: "center", padding: 40 }}>
+        <p
+          style={{
+            color: "white",
+            textAlign: "center",
+            padding: 40,
+          }}
+        >
           Loading flights...
         </p>
       </main>
@@ -277,8 +294,16 @@ export default function FlightsPage() {
     <main style={pageStyle}>
       <header style={headerStyle}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 23 }}>FLIGHT OPERATIONS</h1>
-          <p style={{ margin: "6px 0 0", color: "#dbeafe", fontSize: 13 }}>
+          <h1 style={{ margin: 0, fontSize: 23 }}>
+            FLIGHT OPERATIONS
+          </h1>
+          <p
+            style={{
+              margin: "6px 0 0",
+              color: "#dbeafe",
+              fontSize: 13,
+            }}
+          >
             TRANSOM FLIGHT SERVICE CAPTURE
           </p>
         </div>
@@ -294,8 +319,16 @@ export default function FlightsPage() {
       <section style={contentStyle}>
         <div style={topRowStyle}>
           <div>
-            <h2 style={{ margin: 0, color: "#071d35" }}>Flights</h2>
-            <p style={{ color: "#64748b", margin: "5px 0 0", fontSize: 13 }}>
+            <h2 style={{ margin: 0, color: "#071d35" }}>
+              Flights
+            </h2>
+            <p
+              style={{
+                color: "#64748b",
+                margin: "5px 0 0",
+                fontSize: 13,
+              }}
+            >
               Department: {department || "Not specified"}
             </p>
           </div>
@@ -356,7 +389,9 @@ export default function FlightsPage() {
               </div>
 
               <div>
-                <label style={labelStyle}>Flight Registration *</label>
+                <label style={labelStyle}>
+                  Flight Registration *
+                </label>
                 <input
                   value={registration}
                   onChange={(e) => setRegistration(e.target.value)}
@@ -434,10 +469,22 @@ export default function FlightsPage() {
               </div>
             </div>
 
-            <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-              <button type="submit" disabled={saving} style={addButtonStyle}>
+            <div
+              style={{
+                display: "flex",
+                gap: 10,
+                marginTop: 20,
+                flexWrap: "wrap",
+              }}
+            >
+              <button
+                type="submit"
+                disabled={saving}
+                style={addButtonStyle}
+              >
                 {saving ? "SAVING..." : "SAVE FLIGHT"}
               </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -453,7 +500,9 @@ export default function FlightsPage() {
         )}
 
         <div style={listHeaderStyle}>
-          <h3 style={{ margin: 0, color: "#071d35" }}>Flight List</h3>
+          <h3 style={{ margin: 0, color: "#071d35" }}>
+            Flight List
+          </h3>
           <span style={{ color: "#64748b", fontSize: 13 }}>
             Total: {flights.length}
           </span>
@@ -469,25 +518,35 @@ export default function FlightsPage() {
                   <div style={flightTitleStyle}>
                     {flight.flight_number}
                   </div>
+
                   <div style={flightInfoStyle}>
-                    <strong>Airline:</strong> {flight.airline || "Not specified"}
+                    <strong>Airline:</strong>{" "}
+                    {flight.airline || "Not specified"}
                   </div>
+
                   <div style={flightInfoStyle}>
                     <strong>Registration:</strong>{" "}
                     {flight.flight_registration || flight.aircraft || "—"}
                   </div>
+
                   <div style={flightInfoStyle}>
-                    <strong>Aircraft:</strong> {flight.aircraft_type || "—"}
+                    <strong>Aircraft:</strong>{" "}
+                    {flight.aircraft_type || "—"}
                   </div>
+
                   <div style={flightInfoStyle}>
                     <strong>Route:</strong> {flight.route || "—"}
                   </div>
+
                   <div style={flightInfoStyle}>
-                    <strong>Category:</strong> {flight.flight_category || "—"}
+                    <strong>Category:</strong>{" "}
+                    {flight.flight_category || "—"}
                   </div>
+
                   <div style={flightInfoStyle}>
                     <strong>Date:</strong> {flight.flight_date || "—"}
                   </div>
+
                   <div style={flightInfoStyle}>
                     <strong>Status:</strong> {flight.status || "—"}
                   </div>
@@ -516,6 +575,29 @@ export default function FlightsPage() {
         )}
       </section>
     </main>
+  );
+}
+
+export default function FlightsPage() {
+  return (
+    <Suspense
+      fallback={
+        <main
+          style={{
+            minHeight: "100vh",
+            background: "#071d35",
+            color: "white",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+        >
+          Loading Flights...
+        </main>
+      }
+    >
+      <FlightsContent />
+    </Suspense>
   );
 }
 
