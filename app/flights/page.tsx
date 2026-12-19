@@ -2,66 +2,99 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 
 type Flight = {
   id: string;
+  airline: string | null;
   flight_number: string;
-  aircraft: string;
   flight_registration: string | null;
   aircraft_type: string | null;
-  route: string;
+  aircraft: string | null;
+  route: string | null;
   flight_category: string | null;
-  flight_date: string;
-  status: string;
+  flight_date: string | null;
+  status: string | null;
 };
 
 type Profile = {
   id: string;
-  full_name: string;
-  role: string;
-  department: string;
+  full_name: string | null;
+  role: string | null;
+  department: string | null;
+};
+
+const airlineOptions = [
+  "Air Tanzania",
+  "Flightlink",
+  "flydubai",
+  "Oman Air",
+];
+
+const aircraftSuggestions: Record<string, string[]> = {
+  "Air Tanzania": [
+    "Airbus A220-300",
+    "Boeing 787-8",
+    "Boeing 737 MAX 9",
+    "De Havilland Canada Dash 8 Q400",
+    "Other",
+  ],
+  Flightlink: [
+    "ATR 72",
+    "De Havilland Canada Dash 8",
+    "Beechcraft 1900",
+    "Cessna 208 Caravan",
+    "Other",
+  ],
+  flydubai: [
+    "Boeing 737-800",
+    "Boeing 737 MAX 8",
+    "Boeing 737 MAX 9",
+    "Other",
+  ],
+  "Oman Air": [
+    "Boeing 737-800",
+    "Boeing 737-900ER",
+    "Boeing 737 MAX 8",
+    "Boeing 787-9",
+    "Other",
+  ],
 };
 
 export default function FlightsPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const department = searchParams.get("department") || "";
 
-  const [department, setDepartment] = useState("load_control_ops");
-  const [flights, setFlights] = useState<Flight[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
-
+  const [flights, setFlights] = useState<Flight[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
+  const [airline, setAirline] = useState("Air Tanzania");
   const [flightNumber, setFlightNumber] = useState("");
-  const [flightRegistration, setFlightRegistration] = useState("");
+  const [registration, setRegistration] = useState("");
   const [aircraftType, setAircraftType] = useState("");
   const [route, setRoute] = useState("");
-  const [flightCategory, setFlightCategory] = useState("Domestic");
-  const [flightDate, setFlightDate] = useState("");
+  const [flightCategory, setFlightCategory] = useState("International");
+  const [flightDate, setFlightDate] = useState(
+    new Date().toISOString().slice(0, 10)
+  );
   const [status, setStatus] = useState("Scheduled");
 
-  const userDepartment = (profile?.department || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[\s/-]+/g, "_");
-
   const canManageFlights =
-    userDepartment === "load_control_ops" ||
-    userDepartment === "load_control";
+    ["load_control_ops", "load_control"].includes(
+      (profile?.department || "").toLowerCase().replace(/\s+/g, "_")
+    ) ||
+    (profile?.role || "").toLowerCase().replace(/\s+/g, "_") ===
+      "load_control";
 
   useEffect(() => {
-    const currentDepartment =
-      new URLSearchParams(window.location.search).get("department") ||
-      "load_control_ops";
-
-    setDepartment(currentDepartment);
     loadPage();
-
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -69,161 +102,140 @@ export default function FlightsPage() {
     setLoading(true);
     setError("");
 
-    try {
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
-      if (authError) throw authError;
-
-      if (!user) {
-        router.replace("/");
-        return;
-      }
-
-      const { data: profileData, error: profileError } =
-        await supabase
-          .from("profiles")
-          .select("id, full_name, role, department")
-          .eq("id", user.id)
-          .single();
-
-      if (profileError) throw profileError;
-
-      setProfile(profileData);
-
-      const { data: flightData, error: flightError } =
-        await supabase
-          .from("flights")
-          .select(
-            "id, flight_number, aircraft, flight_registration, aircraft_type, route, flight_category, flight_date, status"
-          )
-          .order("flight_date", { ascending: false });
-
-      if (flightError) throw flightError;
-
-      setFlights(flightData || []);
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load flights."
-      );
-    } finally {
-      setLoading(false);
+    if (authError || !user) {
+      router.push("/");
+      return;
     }
+
+    const { data: profileData, error: profileError } = await supabase
+      .from("profiles")
+      .select("id, full_name, role, department")
+      .eq("id", user.id)
+      .single();
+
+    if (profileError) {
+      setError("Imeshindikana kupata taarifa za mtumiaji: " + profileError.message);
+      setLoading(false);
+      return;
+    }
+
+    setProfile(profileData);
+
+    const { data: flightData, error: flightError } = await supabase
+      .from("flights")
+      .select(
+        "id, airline, flight_number, flight_registration, aircraft_type, aircraft, route, flight_category, flight_date, status"
+      )
+      .order("flight_date", { ascending: false });
+
+    if (flightError) {
+      setError("Imeshindikana kupakia flights: " + flightError.message);
+    } else {
+      setFlights(flightData || []);
+    }
+
+    setLoading(false);
+  }
+
+  function resetForm() {
+    setAirline("Air Tanzania");
+    setFlightNumber("");
+    setRegistration("");
+    setAircraftType("");
+    setRoute("");
+    setFlightCategory("International");
+    setFlightDate(new Date().toISOString().slice(0, 10));
+    setStatus("Scheduled");
+    setError("");
   }
 
   async function addFlight(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (!canManageFlights) {
-      setError("You are not authorized to add flights.");
+      setError("Huna ruhusa ya kuongeza flight.");
       return;
     }
 
     if (
+      !airline ||
       !flightNumber.trim() ||
-      !flightRegistration.trim() ||
+      !registration.trim() ||
       !aircraftType.trim() ||
       !route.trim() ||
-      !flightDate ||
-      !flightCategory
+      !flightDate
     ) {
-      setError("Please fill in all required flight details.");
+      setError("Tafadhali jaza taarifa zote zinazohitajika.");
       return;
     }
 
     setSaving(true);
     setError("");
+    setSuccess("");
 
-    try {
-      const { data, error: insertError } = await supabase
-        .from("flights")
-        .insert({
-          flight_number: flightNumber.trim().toUpperCase(),
-          flight_registration: flightRegistration.trim().toUpperCase(),
+    const { data, error: insertError } = await supabase
+      .from("flights")
+      .insert({
+        airline,
+        flight_number: flightNumber.trim().toUpperCase(),
+        flight_registration: registration.trim().toUpperCase(),
+        aircraft_type: aircraftType.trim(),
+        aircraft: registration.trim().toUpperCase(),
+        route: route.trim().toUpperCase(),
+        flight_category: flightCategory,
+        flight_date: flightDate,
+        status,
+      })
+      .select(
+        "id, airline, flight_number, flight_registration, aircraft_type, aircraft, route, flight_category, flight_date, status"
+      )
+      .single();
 
-          // Keep the existing aircraft field for compatibility
-          // with the current flight capture page.
-          aircraft: flightRegistration.trim().toUpperCase(),
-
-          aircraft_type: aircraftType.trim().toUpperCase(),
-          route: route.trim().toUpperCase(),
-          flight_category: flightCategory,
-          flight_date: flightDate,
-          status,
-        })
-        .select(
-          "id, flight_number, aircraft, flight_registration, aircraft_type, route, flight_category, flight_date, status"
-        )
-        .single();
-
-      if (insertError) {
-        throw new Error(
-          `Supabase error: ${insertError.message}`
-        );
-      }
-
-      setFlights((previous) => [data, ...previous]);
-
-      setFlightNumber("");
-      setFlightRegistration("");
-      setAircraftType("");
-      setRoute("");
-      setFlightCategory("Domestic");
-      setFlightDate("");
-      setStatus("Scheduled");
-      setShowForm(false);
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "An unexpected error occurred while adding the flight."
-      );
-    } finally {
+    if (insertError) {
+      setError("Flight haijaongezwa: " + insertError.message);
       setSaving(false);
+      return;
     }
+
+    setFlights((current) => [data, ...current]);
+    setSuccess("Flight imeongezwa kikamilifu.");
+    resetForm();
+    setShowForm(false);
+    setSaving(false);
   }
 
   async function deleteFlight(id: string) {
     if (!canManageFlights) {
-      setError("You are not authorized to delete flights.");
+      setError("Huna ruhusa ya kuondoa flight.");
       return;
     }
 
     const confirmed = window.confirm(
-      "Are you sure you want to delete this flight?"
+      "Una uhakika unataka kuondoa flight hii?"
     );
 
     if (!confirmed) return;
 
-    setDeletingId(id);
     setError("");
+    setSuccess("");
 
-    try {
-      const { error: deleteError } = await supabase
-        .from("flights")
-        .delete()
-        .eq("id", id);
+    const { error: deleteError } = await supabase
+      .from("flights")
+      .delete()
+      .eq("id", id);
 
-      if (deleteError) {
-        throw new Error(
-          `Supabase error: ${deleteError.message}`
-        );
-      }
-
-      setFlights((previous) =>
-        previous.filter((flight) => flight.id !== id)
-      );
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to delete flight."
-      );
-    } finally {
-      setDeletingId(null);
+    if (deleteError) {
+      setError("Flight haijaondolewa: " + deleteError.message);
+      return;
     }
+
+    setFlights((current) => current.filter((flight) => flight.id !== id));
+    setSuccess("Flight imeondolewa.");
   }
 
   function openFlight(id: string) {
@@ -232,252 +244,269 @@ export default function FlightsPage() {
     );
   }
 
-  function formatDate(value: string) {
-    if (!value) return "-";
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    padding: "12px",
+    borderRadius: "7px",
+    border: "1px solid #cbd5e1",
+    background: "#fff",
+    color: "#071d35",
+    fontSize: "14px",
+    outline: "none",
+  };
 
-    const date = new Date(value + "T00:00:00");
-
-    if (Number.isNaN(date.getTime())) return value;
-
-    return date.toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  }
+  const labelStyle: React.CSSProperties = {
+    display: "block",
+    color: "#071d35",
+    fontWeight: 700,
+    fontSize: "13px",
+    marginBottom: "7px",
+  };
 
   if (loading) {
     return (
-      <main className="loading-screen">
-        <div className="loader" />
-        <p>Loading flights...</p>
-
-        <style jsx>{`
-          .loading-screen {
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            background: #071d35;
-            color: white;
-            font-family: Arial, sans-serif;
-          }
-
-          .loader {
-            width: 38px;
-            height: 38px;
-            border: 4px solid #ffffff40;
-            border-top-color: #e3262e;
-            border-radius: 50%;
-            animation: spin 0.8s linear infinite;
-          }
-
-          @keyframes spin {
-            to {
-              transform: rotate(360deg);
-            }
-          }
-        `}</style>
+      <main style={pageStyle}>
+        <p style={{ color: "white", textAlign: "center", padding: 40 }}>
+          Loading flights...
+        </p>
       </main>
     );
   }
 
   return (
-    <main className="page">
-      <header className="topbar">
+    <main style={pageStyle}>
+      <header style={headerStyle}>
         <div>
-          <div className="brand">TRANSOM</div>
-          <div className="subtitle">FLIGHT SERVICE CAPTURE</div>
+          <h1 style={{ margin: 0, fontSize: 23 }}>FLIGHT OPERATIONS</h1>
+          <p style={{ margin: "6px 0 0", color: "#dbeafe", fontSize: 13 }}>
+            TRANSOM FLIGHT SERVICE CAPTURE
+          </p>
         </div>
 
         <button
-          className="back-button"
           onClick={() => router.push("/depertment")}
+          style={backButtonStyle}
         >
-          ← Departments
+          Back
         </button>
       </header>
 
-      <section className="content">
-        <div className="heading-row">
+      <section style={contentStyle}>
+        <div style={topRowStyle}>
           <div>
-            <p className="eyebrow">FLIGHT OPERATIONS</p>
-            <h1>Flights</h1>
-            <p className="description">
-              Select a flight to continue with service capture.
+            <h2 style={{ margin: 0, color: "#071d35" }}>Flights</h2>
+            <p style={{ color: "#64748b", margin: "5px 0 0", fontSize: 13 }}>
+              Department: {department || "Not specified"}
             </p>
           </div>
 
           {canManageFlights && (
             <button
-              className="add-button"
               onClick={() => {
-                setError("");
                 setShowForm(!showForm);
+                setError("");
+                setSuccess("");
               }}
+              style={addButtonStyle}
             >
-              {showForm ? "Close" : "+ Add Flight"}
+              {showForm ? "CLOSE FORM" : "+ ADD FLIGHT"}
             </button>
           )}
         </div>
 
-        {error && <div className="error-message">{error}</div>}
+        {error && <div style={errorStyle}>{error}</div>}
+        {success && <div style={successStyle}>{success}</div>}
 
         {showForm && canManageFlights && (
-          <form className="flight-form" onSubmit={addFlight}>
-            <h2>Add New Flight</h2>
+          <form onSubmit={addFlight} style={formStyle}>
+            <h3 style={{ margin: "0 0 18px", color: "#071d35" }}>
+              Add New Flight
+            </h3>
 
-            <div className="form-grid">
-              <label>
-                Flight Number
+            <div style={formGridStyle}>
+              <div>
+                <label style={labelStyle}>Airline *</label>
+                <select
+                  value={airline}
+                  onChange={(e) => {
+                    setAirline(e.target.value);
+                    setAircraftType("");
+                    setRegistration("");
+                  }}
+                  style={inputStyle}
+                  required
+                >
+                  {airlineOptions.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={labelStyle}>Flight Number *</label>
                 <input
                   value={flightNumber}
                   onChange={(e) => setFlightNumber(e.target.value)}
-                  placeholder="e.g. TC110"
+                  placeholder="Example: TC 101"
+                  style={inputStyle}
                   required
                 />
-              </label>
+              </div>
 
-              <label>
-                Flight Registration
+              <div>
+                <label style={labelStyle}>Flight Registration *</label>
                 <input
-                  value={flightRegistration}
-                  onChange={(e) =>
-                    setFlightRegistration(e.target.value)
-                  }
-                  placeholder="e.g. 5H-TCG"
+                  value={registration}
+                  onChange={(e) => setRegistration(e.target.value)}
+                  placeholder="Enter aircraft registration"
+                  style={inputStyle}
                   required
                 />
-              </label>
+              </div>
 
-              <label>
-                Flight Route
+              <div>
+                <label style={labelStyle}>Aircraft Type *</label>
+                <input
+                  list="aircraft-types"
+                  value={aircraftType}
+                  onChange={(e) => setAircraftType(e.target.value)}
+                  placeholder="Select suggestion or type manually"
+                  style={inputStyle}
+                  required
+                />
+                <datalist id="aircraft-types">
+                  {(aircraftSuggestions[airline] || []).map((item) => (
+                    <option key={item} value={item} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div>
+                <label style={labelStyle}>Flight Route *</label>
                 <input
                   value={route}
                   onChange={(e) => setRoute(e.target.value)}
-                  placeholder="e.g. DAR - MWZ"
+                  placeholder="Example: DAR - JRO - DAR"
+                  style={inputStyle}
                   required
                 />
-              </label>
+              </div>
 
-              <label>
-                Aircraft Type
-                <input
-                  value={aircraftType}
-                  onChange={(e) => setAircraftType(e.target.value)}
-                  placeholder="e.g. Q400"
-                  required
-                />
-              </label>
-
-              <label>
-                Flight Category
+              <div>
+                <label style={labelStyle}>Flight Category *</label>
                 <select
                   value={flightCategory}
                   onChange={(e) => setFlightCategory(e.target.value)}
+                  style={inputStyle}
                   required
                 >
                   <option value="International">International</option>
                   <option value="Domestic">Domestic</option>
                   <option value="Regional">Regional</option>
                 </select>
-              </label>
+              </div>
 
-              <label>
-                Flight Date
+              <div>
+                <label style={labelStyle}>Flight Date *</label>
                 <input
                   type="date"
                   value={flightDate}
                   onChange={(e) => setFlightDate(e.target.value)}
+                  style={inputStyle}
                   required
                 />
-              </label>
+              </div>
 
-              <label>
-                Status
+              <div>
+                <label style={labelStyle}>Status *</label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
+                  style={inputStyle}
                 >
                   <option value="Scheduled">Scheduled</option>
                   <option value="Active">Active</option>
                   <option value="Completed">Completed</option>
                   <option value="Cancelled">Cancelled</option>
                 </select>
-              </label>
+              </div>
             </div>
 
-            <button
-              className="save-button"
-              type="submit"
-              disabled={saving}
-            >
-              {saving ? "Saving..." : "Save Flight"}
-            </button>
+            <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
+              <button type="submit" disabled={saving} style={addButtonStyle}>
+                {saving ? "SAVING..." : "SAVE FLIGHT"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForm(false);
+                  resetForm();
+                }}
+                style={cancelButtonStyle}
+              >
+                CANCEL
+              </button>
+            </div>
           </form>
         )}
 
-        <div className="flight-count">
-          <span>Available Flights</span>
-          <strong>{flights.length}</strong>
+        <div style={listHeaderStyle}>
+          <h3 style={{ margin: 0, color: "#071d35" }}>Flight List</h3>
+          <span style={{ color: "#64748b", fontSize: 13 }}>
+            Total: {flights.length}
+          </span>
         </div>
 
         {flights.length === 0 ? (
-          <div className="empty-state">
-            <div className="empty-icon">✈</div>
-            <h2>No Flights Available</h2>
-            <p>
-              There are currently no flights registered in the system.
-            </p>
-          </div>
+          <div style={emptyStyle}>No flights available.</div>
         ) : (
-          <div className="flight-list">
+          <div style={{ display: "grid", gap: 13 }}>
             {flights.map((flight) => (
-              <article className="flight-card" key={flight.id}>
-                <div className="plane-icon">✈</div>
-
-                <div className="flight-info">
-                  <h2>{flight.flight_number}</h2>
-                  <p>
-                    Registration:{" "}
-                    {flight.flight_registration || flight.aircraft}
-                  </p>
-                  <p>
-                    Aircraft Type: {flight.aircraft_type || "-"}
-                  </p>
-                  <p>Route: {flight.route}</p>
-                  <p>
-                    Category: {flight.flight_category || "-"}
-                  </p>
-                  <span>{formatDate(flight.flight_date)}</span>
+              <article key={flight.id} style={flightCardStyle}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={flightTitleStyle}>
+                    {flight.flight_number}
+                  </div>
+                  <div style={flightInfoStyle}>
+                    <strong>Airline:</strong> {flight.airline || "Not specified"}
+                  </div>
+                  <div style={flightInfoStyle}>
+                    <strong>Registration:</strong>{" "}
+                    {flight.flight_registration || flight.aircraft || "—"}
+                  </div>
+                  <div style={flightInfoStyle}>
+                    <strong>Aircraft:</strong> {flight.aircraft_type || "—"}
+                  </div>
+                  <div style={flightInfoStyle}>
+                    <strong>Route:</strong> {flight.route || "—"}
+                  </div>
+                  <div style={flightInfoStyle}>
+                    <strong>Category:</strong> {flight.flight_category || "—"}
+                  </div>
+                  <div style={flightInfoStyle}>
+                    <strong>Date:</strong> {flight.flight_date || "—"}
+                  </div>
+                  <div style={flightInfoStyle}>
+                    <strong>Status:</strong> {flight.status || "—"}
+                  </div>
                 </div>
 
-                <div className="flight-actions">
-                  <span
-                    className={`status ${(flight.status || "")
-                      .toLowerCase()
-                      .replace(/\s+/g, "-")}`}
-                  >
-                    {flight.status}
-                  </span>
-
+                <div style={actionStyle}>
                   <button
-                    className="open-button"
                     onClick={() => openFlight(flight.id)}
+                    style={openButtonStyle}
                   >
-                    Open →
+                    OPEN
                   </button>
 
                   {canManageFlights && (
                     <button
-                      className="delete-button"
-                      disabled={deletingId === flight.id}
                       onClick={() => deleteFlight(flight.id)}
+                      style={deleteButtonStyle}
                     >
-                      {deletingId === flight.id
-                        ? "Deleting..."
-                        : "Delete"}
+                      DELETE
                     </button>
                   )}
                 </div>
@@ -486,332 +515,177 @@ export default function FlightsPage() {
           </div>
         )}
       </section>
-
-      <footer>TRANSOM FLIGHT SERVICE CAPTURE</footer>
-
-      <style jsx>{`
-        * {
-          box-sizing: border-box;
-        }
-
-        .page {
-          width: 100%;
-          min-height: 100vh;
-          margin: 0;
-          padding: 0;
-          background: #f3f6fa;
-          color: #071d35;
-          font-family: Arial, Helvetica, sans-serif;
-        }
-
-        .topbar {
-          min-height: 82px;
-          padding: 16px 5%;
-          background: #071d35;
-          color: white;
-          border-bottom: 4px solid #e3262e;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 15px;
-        }
-
-        .brand {
-          font-size: 23px;
-          font-weight: 900;
-          letter-spacing: 2px;
-        }
-
-        .subtitle {
-          font-size: 10px;
-          letter-spacing: 2px;
-          margin-top: 5px;
-          color: #dce5ef;
-        }
-
-        .back-button {
-          border: 1px solid #ffffff65;
-          background: transparent;
-          color: white;
-          padding: 11px 16px;
-          border-radius: 7px;
-          cursor: pointer;
-          font-weight: 700;
-        }
-
-        .content {
-          width: min(1100px, 92%);
-          margin: 35px auto;
-          min-height: 75vh;
-        }
-
-        .heading-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 20px;
-          margin-bottom: 25px;
-        }
-
-        .eyebrow {
-          color: #e3262e;
-          font-weight: 800;
-          font-size: 11px;
-          letter-spacing: 2px;
-          margin: 0 0 8px;
-        }
-
-        h1 {
-          font-size: 34px;
-          margin: 0;
-          font-weight: 900;
-        }
-
-        .description {
-          color: #68778a;
-          margin-top: 8px;
-        }
-
-        .add-button,
-        .save-button {
-          background: #e3262e;
-          color: white;
-          border: none;
-          padding: 13px 20px;
-          border-radius: 7px;
-          font-weight: 800;
-          cursor: pointer;
-        }
-
-        .flight-form {
-          background: white;
-          border-radius: 12px;
-          padding: 25px;
-          margin-bottom: 25px;
-          box-shadow: 0 5px 20px #071d3510;
-        }
-
-        .flight-form h2 {
-          margin-top: 0;
-        }
-
-        .form-grid {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 17px;
-        }
-
-        label {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          font-size: 13px;
-          font-weight: 700;
-        }
-
-        input,
-        select {
-          width: 100%;
-          padding: 12px;
-          border: 1px solid #d6deea;
-          border-radius: 7px;
-          font-size: 14px;
-          background: white;
-          color: #071d35;
-        }
-
-        input:focus,
-        select:focus {
-          outline: 2px solid #e3262e40;
-          border-color: #e3262e;
-        }
-
-        .save-button {
-          margin-top: 20px;
-        }
-
-        .flight-count {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin: 25px 0 13px;
-          font-weight: 800;
-        }
-
-        .flight-count strong {
-          background: #071d35;
-          color: white;
-          border-radius: 20px;
-          padding: 5px 13px;
-        }
-
-        .flight-list {
-          display: grid;
-          gap: 13px;
-        }
-
-        .flight-card {
-          background: white;
-          border-radius: 11px;
-          padding: 20px;
-          display: flex;
-          align-items: center;
-          gap: 17px;
-          box-shadow: 0 4px 15px #071d3509;
-          border-left: 4px solid #e3262e;
-        }
-
-        .plane-icon {
-          width: 48px;
-          height: 48px;
-          flex-shrink: 0;
-          display: grid;
-          place-items: center;
-          background: #071d35;
-          color: white;
-          border-radius: 10px;
-          font-size: 23px;
-        }
-
-        .flight-info {
-          flex: 1;
-          min-width: 0;
-        }
-
-        .flight-info h2 {
-          margin: 0 0 6px;
-          font-size: 19px;
-        }
-
-        .flight-info p {
-          margin: 4px 0;
-          color: #526276;
-          font-size: 13px;
-        }
-
-        .flight-info span {
-          display: inline-block;
-          margin-top: 5px;
-          color: #8491a1;
-          font-size: 12px;
-        }
-
-        .flight-actions {
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 9px;
-          flex-wrap: wrap;
-        }
-
-        .status {
-          padding: 6px 10px;
-          border-radius: 20px;
-          background: #e9eef5;
-          color: #071d35;
-          font-size: 11px;
-          font-weight: 800;
-        }
-
-        .status.active {
-          background: #e1f5e9;
-          color: #167443;
-        }
-
-        .status.completed {
-          background: #e5ebf5;
-          color: #344d70;
-        }
-
-        .status.cancelled {
-          background: #fde7e8;
-          color: #bd1e27;
-        }
-
-        .open-button {
-          background: #071d35;
-          color: white;
-          border: none;
-          padding: 10px 14px;
-          border-radius: 6px;
-          cursor: pointer;
-          font-weight: 700;
-        }
-
-        .delete-button {
-          background: white;
-          color: #e3262e;
-          border: 1px solid #e3262e;
-          padding: 9px 12px;
-          border-radius: 6px;
-          cursor: pointer;
-          font-weight: 700;
-        }
-
-        button:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        .empty-state {
-          text-align: center;
-          background: white;
-          padding: 55px 20px;
-          border-radius: 12px;
-        }
-
-        .empty-icon {
-          font-size: 42px;
-        }
-
-        .empty-state p {
-          color: #718096;
-        }
-
-        .error-message {
-          background: #fde7e8;
-          color: #a71922;
-          border: 1px solid #f3b7ba;
-          padding: 13px 16px;
-          border-radius: 7px;
-          margin-bottom: 20px;
-          overflow-wrap: anywhere;
-        }
-
-        footer {
-          text-align: center;
-          padding: 20px;
-          color: #8793a2;
-          font-size: 11px;
-          letter-spacing: 1px;
-        }
-
-        @media (max-width: 650px) {
-          .heading-row {
-            align-items: flex-start;
-            flex-direction: column;
-          }
-
-          .form-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .flight-card {
-            align-items: flex-start;
-            flex-wrap: wrap;
-          }
-
-          .flight-actions {
-            width: 100%;
-            justify-content: flex-start;
-            padding-left: 65px;
-          }
-
-          .flight-info {
-            width: calc(100% - 70px);
-          }
-        }
-      `}</style>
     </main>
   );
 }
+
+const pageStyle: React.CSSProperties = {
+  minHeight: "100vh",
+  width: "100%",
+  margin: 0,
+  padding: 0,
+  background: "#071d35",
+  fontFamily: "Arial, sans-serif",
+};
+
+const headerStyle: React.CSSProperties = {
+  background: "#071d35",
+  color: "white",
+  borderBottom: "4px solid #e3262e",
+  padding: "20px 5%",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 15,
+};
+
+const contentStyle: React.CSSProperties = {
+  width: "min(1100px, 94%)",
+  margin: "25px auto",
+  background: "#f8fafc",
+  borderRadius: 12,
+  padding: "22px",
+  minHeight: "70vh",
+};
+
+const topRowStyle: React.CSSProperties = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  gap: 15,
+  flexWrap: "wrap",
+  marginBottom: 22,
+};
+
+const addButtonStyle: React.CSSProperties = {
+  background: "#e3262e",
+  color: "white",
+  border: "none",
+  borderRadius: 7,
+  padding: "12px 18px",
+  fontWeight: 700,
+  cursor: "pointer",
+};
+
+const backButtonStyle: React.CSSProperties = {
+  background: "transparent",
+  color: "white",
+  border: "1px solid white",
+  borderRadius: 6,
+  padding: "9px 15px",
+  cursor: "pointer",
+};
+
+const formStyle: React.CSSProperties = {
+  background: "white",
+  border: "1px solid #e2e8f0",
+  borderTop: "4px solid #e3262e",
+  borderRadius: 9,
+  padding: 20,
+  marginBottom: 25,
+};
+
+const formGridStyle: React.CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+  gap: 17,
+};
+
+const cancelButtonStyle: React.CSSProperties = {
+  background: "#64748b",
+  color: "white",
+  border: "none",
+  borderRadius: 7,
+  padding: "12px 18px",
+  cursor: "pointer",
+};
+
+const listHeaderStyle: React.CSSProperties = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  borderBottom: "1px solid #e2e8f0",
+  paddingBottom: 12,
+  marginBottom: 15,
+};
+
+const flightCardStyle: React.CSSProperties = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  gap: 15,
+  flexWrap: "wrap",
+  background: "white",
+  border: "1px solid #e2e8f0",
+  borderLeft: "4px solid #e3262e",
+  borderRadius: 8,
+  padding: 16,
+};
+
+const flightTitleStyle: React.CSSProperties = {
+  color: "#071d35",
+  fontWeight: 800,
+  fontSize: 19,
+  marginBottom: 9,
+};
+
+const flightInfoStyle: React.CSSProperties = {
+  color: "#334155",
+  fontSize: 13,
+  marginTop: 5,
+  overflowWrap: "anywhere",
+};
+
+const actionStyle: React.CSSProperties = {
+  display: "flex",
+  gap: 8,
+  flexWrap: "wrap",
+};
+
+const openButtonStyle: React.CSSProperties = {
+  background: "#071d35",
+  color: "white",
+  border: "none",
+  borderRadius: 6,
+  padding: "10px 15px",
+  cursor: "pointer",
+  fontWeight: 700,
+};
+
+const deleteButtonStyle: React.CSSProperties = {
+  background: "#e3262e",
+  color: "white",
+  border: "none",
+  borderRadius: 6,
+  padding: "10px 15px",
+  cursor: "pointer",
+  fontWeight: 700,
+};
+
+const emptyStyle: React.CSSProperties = {
+  textAlign: "center",
+  padding: 35,
+  background: "white",
+  borderRadius: 8,
+  color: "#64748b",
+};
+
+const errorStyle: React.CSSProperties = {
+  background: "#fee2e2",
+  color: "#991b1b",
+  border: "1px solid #fecaca",
+  padding: 12,
+  borderRadius: 7,
+  marginBottom: 15,
+  fontSize: 13,
+};
+
+const successStyle: React.CSSProperties = {
+  background: "#dcfce7",
+  color: "#166534",
+  border: "1px solid #bbf7d0",
+  padding: 12,
+  borderRadius: 7,
+  marginBottom: 15,
+  fontSize: 13,
+};
